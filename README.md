@@ -425,6 +425,7 @@ export CODEX_DISCORD_WORKDIR="$HOME/some/project"
 export CODEX_DISCORD_PROXY='http://127.0.0.1:7897'
 export CODEX_DISCORD_STATE_DIR="$HOME/.codex/channels/discord"
 export CODEX_DISCORD_ASK_MCP='1'
+export CODEX_DISCORD_SHOW_COMMANDS='0'            # 1/true/yes/on to show executed commands; off by default
 export CODEX_BIN='codex'
 export CODEX_HOME="$HOME/.codex"
 export CODEX_SESSION_HOMES="$HOME/.config/codex-alt"
@@ -451,6 +452,13 @@ The default Codex sandbox is `workspace-write`. Override with
 precedence over `CODEX_DISCORD_SANDBOX`.
 Set `CODEX_DISCORD_ASK_MCP=0` to disable the auto-injected
 `ask_user_question` MCP tool.
+
+By default the bridge does **not** echo the shell commands Codex executes into
+the Discord thread, so the thread stays focused on the agent's prose. Set
+`CODEX_DISCORD_SHOW_COMMANDS=1` (`1`/`true`/`yes`/`on`), or `"showCommands": true`
+in `config.json`, to surface each command as a lightweight `✓ \`cmd\` · exit N`
+line (with failing-command output expanded). The environment variable takes
+precedence over the saved config value.
 
 ## Personal WeChat Local Bridge
 

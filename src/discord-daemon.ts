@@ -34,6 +34,12 @@ export type DiscordDaemonOptions = {
    * to ask in plain prose and end the turn; the human's reply continues it.
    */
   engine?: 'exec' | 'app-server'
+  /**
+   * Whether to render the commands Codex executes into the Discord thread. Off
+   * by default: command lines and the live "运行命令" note are suppressed so the
+   * thread stays focused on the agent's prose. See BridgeConfig.showCommands.
+   */
+  showCommands?: boolean
   runCodex: typeof import('./codex-runner.js').runCodex
   /**
    * Inject a message into the CURRENTLY running turn (app-server `turn/steer`),
@@ -378,11 +384,14 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
     const item = ev.item && typeof ev.item === 'object' ? ev.item as Record<string, unknown> : undefined
     if (type === 'turn.started') return '已开始'
     if (type === 'item.started' && item?.type === 'command_execution') {
+      // When command display is off, keep a generic activity note but don't leak
+      // the actual command text into the live status line.
+      if (!opts.showCommands) return '运行命令中'
       const cmd = typeof item.command === 'string' ? item.command.replace(/\s+/g, ' ').trim() : ''
       return `运行命令: ${truncateComponentText(cmd, 60)}`
     }
     if (type === 'item.completed' && item?.type === 'command_execution') {
-      return `命令完成 (exit ${item.exit_code ?? '?'})`
+      return opts.showCommands ? `命令完成 (exit ${item.exit_code ?? '?'})` : '命令完成'
     }
     if (type === 'item.completed' && item?.type === 'agent_message') return '生成回复'
     if (type === 'item.completed' && item?.type === 'reasoning') return '思考中'
@@ -428,6 +437,9 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
     if (!item) return false
 
     if (item.type === 'command_execution') {
+      // Command display is opt-in (BridgeConfig.showCommands). When off, drop the
+      // exec line entirely so the thread shows only the agent's prose.
+      if (!opts.showCommands) return false
       // Buffer command lines and flush them in batches — a fast turn emits many
       // tiny commands, and one message per command floods the thread.
       run.cmdBatch.push(commandLine({

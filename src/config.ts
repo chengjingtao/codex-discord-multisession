@@ -15,6 +15,13 @@ export type BridgeConfig = {
   appServerPort?: number
   appServerTokenEnv?: string
   /**
+   * Whether to render the commands Codex executes (the `-# ✓ \`cmd\`` lines and
+   * the live "运行命令" status note) into the Discord thread. Off by default so
+   * threads stay focused on the agent's prose; flip on to surface exec activity.
+   * Overridable at runtime with CODEX_DISCORD_SHOW_COMMANDS (1/true/yes/on).
+   */
+  showCommands?: boolean
+  /**
    * Discord user IDs of bot accounts permitted to trigger bridge commands.
    * Bot messages are ignored by default; IDs listed here are exempt so a
    * trusted external bot can drive the bridge. Overridable at runtime with
@@ -26,6 +33,12 @@ export type BridgeConfig = {
 function parseBotIds(raw: string | undefined): string[] | undefined {
   if (raw === undefined) return undefined
   return raw.split(',').map(s => s.trim()).filter(Boolean)
+}
+
+/** Parse a boolean env override; undefined when unset so config can take over. */
+function parseBool(raw: string | undefined): boolean | undefined {
+  if (raw === undefined) return undefined
+  return /^(1|true|yes|on)$/i.test(raw.trim())
 }
 
 export function defaultStateDir(): string {
@@ -75,5 +88,6 @@ export function resolveRuntimeConfig(config: BridgeConfig): Required<Pick<Bridge
     engine: (process.env.CODEX_ENGINE as 'exec' | 'app-server' | undefined) ?? config.engine ?? 'app-server',
     appServerPort: Number(process.env.CODEX_DISCORD_APP_SERVER_PORT ?? config.appServerPort ?? 0) || 0,
     appServerTokenEnv: process.env.CODEX_DISCORD_APP_SERVER_TOKEN_ENV ?? config.appServerTokenEnv,
+    showCommands: parseBool(process.env.CODEX_DISCORD_SHOW_COMMANDS) ?? config.showCommands ?? false,
   }
 }

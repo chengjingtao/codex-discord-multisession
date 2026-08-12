@@ -33,6 +33,7 @@ export type ResolvedStartOptions = {
   appServerPort: number
   appServerTokenEnv?: string
   allowBotAuthorIds?: string[]
+  showCommands: boolean
 }
 
 type ResolveStartOptionsArgs = {
@@ -196,5 +197,6 @@ export async function resolveStartOptions(args: ResolveStartOptionsArgs = {}): P
     appServerPort: defaults.appServerPort,
     appServerTokenEnv: defaults.appServerTokenEnv,
     allowBotAuthorIds,
+    showCommands: defaults.showCommands ?? false,
   }
 }

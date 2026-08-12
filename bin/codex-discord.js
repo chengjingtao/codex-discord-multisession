@@ -34,6 +34,7 @@ Environment:
   CODEX_SANDBOX                     Overrides config sandbox. Default: workspace-write.
   CODEX_DISCORD_SANDBOX             Fallback sandbox override if CODEX_SANDBOX is unset.
   CODEX_MODEL                       Overrides config model.
+  CODEX_DISCORD_SHOW_COMMANDS       Show executed commands in Discord (1/true/yes/on). Default off.
   CODEX_DISCORD_STATE_DIR           Overrides state directory.
   CODEX_HOME                        Primary Codex home for session lookup and resume.
   CODEX_SESSION_HOMES               Extra Codex homes to scan, separated by ${process.platform === 'win32' ? ';' : ':'}.
@@ -197,6 +198,7 @@ async function start(configFile, cliOpts) {
     debug: config.debug,
     allowBotAuthorIds: config.allowBotAuthorIds,
     engine: config.engine,
+    showCommands: config.showCommands,
     runCodex: runner,
     remoteAttachCommand,
     steerTurn,

@@ -132,7 +132,10 @@ visual focus** and everything else receding. Pure formatters live in
   don't compete with the prose or the `✅ 完成` status). The `/bin/bash -lc '…'`
   wrapper is unwrapped to show the inner command. **Successful commands show no
   output; failures expand the output** capped to ~12 lines / 1200 chars with a
-  `… +N 行` marker.
+  `… +N 行` marker. **Off by default** — command lines are suppressed (and the
+  live status note omits the command text) unless `showCommands` is enabled via
+  `config.json` or `CODEX_DISCORD_SHOW_COMMANDS=1`; gating lives in the daemon,
+  not the formatter, so `discord-render.ts` stays purely presentational.
 - **Reasoning** → collapsed spoiler `🧠 ||…||` (hidden by default).
 - **Live status** → one lightweight line `⏳ Codex 运行中 (Ns) · \`!stop\` 中断`,
   edited at most every **1.5 s** (Discord rate limits forbid token streaming),
