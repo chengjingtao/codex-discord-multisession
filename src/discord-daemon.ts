@@ -184,6 +184,8 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
   const bindingsFile = join(opts.stateDir, 'bindings.json')
   const askSocket = join(opts.stateDir, 'ask.sock')
   const activeRuns = new Map<string, ActiveRun>()
+  /** This bot's own user id, learned from the gateway READY packet. */
+  let selfUserId: string | undefined
   const queuedPrompts = new Map<string, QueuedPrompt[]>()
   const pendingAsks = new Map<string, PendingAsk>()
   const managedThreads = new Set<string>()
@@ -1443,6 +1445,9 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
   }
 
   async function handleMessage(msg: DiscordMessage): Promise<void> {
+    // Never handle our own messages, even if our id is in allowBotAuthorIds:
+    // each queue ack / status post would be re-ingested and re-queued forever.
+    if (selfUserId && msg.author.id === selfUserId) return
     // Ignore messages from bots to prevent feedback loops, EXCEPT bot accounts
     // explicitly allow-listed via `allowBotAuthorIds`. This lets a trusted
     // external bridge (e.g. a Claude Discord session) trigger `!codex`.
@@ -1566,7 +1571,11 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
         }
 
         if (packet.t === 'READY') {
+          selfUserId = String(packet.d.user.id)
           printReadyBanner(String(packet.d.user.username))
+          if ((opts.allowBotAuthorIds ?? []).includes(selfUserId)) {
+            console.error(`warning: allowBotAuthorIds contains this bot's own id ${selfUserId}; its own messages are ignored`)
+          }
           return
         }
 

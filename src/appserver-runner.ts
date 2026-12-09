@@ -67,7 +67,19 @@ export function makeAppServerRunner(manager: { client(): AppServerClient }): (op
           if (t) finalText = t
           void Promise.resolve(opts.onEvent?.(ev)).catch(() => {})
         }
-        if (method === 'turn/completed') settle(() => resolve({ codexThreadId, finalText, events }))
+        if (method === 'turn/completed') {
+          // A turn that fails before/while calling the model (e.g. a missing
+          // provider env_key) still ends with turn/completed; its status and
+          // error live on params.turn. Reject so the daemon reports the cause
+          // instead of a misleading "done".
+          const turn = params?.turn
+          if (turn?.status === 'failed') {
+            const message = typeof turn.error?.message === 'string' && turn.error.message ? turn.error.message : 'Codex turn failed'
+            settle(() => reject(new Error(message)))
+          } else {
+            settle(() => resolve({ codexThreadId, finalText, events }))
+          }
+        }
       }
 
       const onAbort = (): void => {
