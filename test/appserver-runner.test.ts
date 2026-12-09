@@ -91,3 +91,25 @@ test('existing thread not in memory (post-restart): resume from rollout then ret
   await p
   assert.deepEqual(calls, ['turn/start', 'thread/resume', 'turn/start'])
 })
+
+test('failed turn rejects with the turn error message instead of resolving as done', async () => {
+  const fake = fakeClient()
+  const run = makeAppServerRunner(fake as any)
+  const p = run({ cwd: '/tmp', prompt: 'go', codexThreadId: 'T', onEvent: () => {} } as any)
+  await new Promise(r => setTimeout(r, 20))
+  fake.emit('turn/completed', {
+    threadId: 'T',
+    turn: { id: 'TURN-1', status: 'failed', error: { message: 'Missing environment variable: `CLIPROXY_API_KEY`.' } },
+  })
+  await assert.rejects(p, /Missing environment variable: `CLIPROXY_API_KEY`/)
+})
+
+test('completed turn with status completed still resolves', async () => {
+  const fake = fakeClient()
+  const run = makeAppServerRunner(fake as any)
+  const p = run({ cwd: '/tmp', prompt: 'go', codexThreadId: 'T', onEvent: () => {} } as any)
+  await new Promise(r => setTimeout(r, 20))
+  fake.emit('item/completed', { threadId: 'T', item: { type: 'agentMessage', text: 'ok' } })
+  fake.emit('turn/completed', { threadId: 'T', turn: { id: 'TURN-1', status: 'completed', error: null } })
+  assert.equal((await p).finalText, 'ok')
+})
