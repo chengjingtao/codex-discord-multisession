@@ -10,6 +10,7 @@ import { runCodex } from '../dist/codex-runner.js'
 import { upsertBinding } from '../dist/bindings.js'
 import { codexSessionHomes, findCodexSessionSummary, listCodexSessions, resolveCodexSessionId } from '../dist/codex-sessions.js'
 import { startDiscordDaemon } from '../dist/discord-daemon.js'
+import { assertProviderEnvKey } from '../dist/appserver-preflight.js'
 import { resolveStartOptions } from '../dist/start-options.js'
 import { AppServerManager } from '../dist/appserver-manager.js'
 import { makeAppServerRunner } from '../dist/appserver-runner.js'
@@ -166,6 +167,7 @@ async function start(configFile, cliOpts) {
       log: line => console.error(line),
     })
     await manager.start()
+    await assertProviderEnvKey(manager.client())
     runner = makeAppServerRunner(manager)
     // Steer a mid-turn message into the running turn (matches the terminal).
     // Returns false if the turn is no longer steerable so the daemon can queue.
