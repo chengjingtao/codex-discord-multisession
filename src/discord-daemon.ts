@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { loadBindings, saveBindings, upsertBinding, type Binding } from './bindings.js'
 import { codexSessionHomes, findCodexSessionSummary, listCodexSessions, resolveCodexSessionId, type CodexSessionSummary } from './codex-sessions.js'
 import { CodexRunInterruptedError } from './codex-runner.js'
+import { shouldHandleMessage } from './message-filter.js'
 import { commandLine, reasoningSpoiler, agentProse, runningStatus, completedStatus } from './discord-render.js'
 
 export type DiscordDaemonOptions = {
@@ -1445,13 +1446,9 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
   }
 
   async function handleMessage(msg: DiscordMessage): Promise<void> {
-    // Never handle our own messages, even if our id is in allowBotAuthorIds:
-    // each queue ack / status post would be re-ingested and re-queued forever.
-    if (selfUserId && msg.author.id === selfUserId) return
-    // Ignore messages from bots to prevent feedback loops, EXCEPT bot accounts
-    // explicitly allow-listed via `allowBotAuthorIds`. This lets a trusted
-    // external bridge (e.g. a Claude Discord session) trigger `!codex`.
-    if (msg.author.bot && !(opts.allowBotAuthorIds ?? []).includes(msg.author.id)) return
+    // Own messages: parent-channel commands only (lets a local Codex mgr session
+    // post `!codex` etc. with the bot token). Other bots: allow-list only.
+    if (!shouldHandleMessage(msg, { selfUserId, parentChannelId: opts.parentChannelId, allowBotAuthorIds: opts.allowBotAuthorIds })) return
 
     if (msg.channel_id === opts.parentChannelId) {
       const content = msg.content.trim()
@@ -1574,7 +1571,7 @@ export async function startDiscordDaemon(opts: DiscordDaemonOptions): Promise<vo
           selfUserId = String(packet.d.user.id)
           printReadyBanner(String(packet.d.user.username))
           if ((opts.allowBotAuthorIds ?? []).includes(selfUserId)) {
-            console.error(`warning: allowBotAuthorIds contains this bot's own id ${selfUserId}; its own messages are ignored`)
+            console.error(`warning: allowBotAuthorIds contains this bot's own id ${selfUserId}; it has no effect (own messages are only accepted as parent-channel commands)`)
           }
           return
         }
